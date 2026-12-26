@@ -1,0 +1,61 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "Custom iOS Bundle ID (e.g. com.yourname.zpill)"
+        required: false
+        default: "com.custom.zpill"
+      app_name:
+        description: "Display name on iPhone"
+        required: false
+        default: "ZPill"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-ipa:
+    name: Build unsigned iOS IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.5"
+          cache: true
+
+      - name: Override local iOS brand config
+        run: |
+          cat <<EOF > ios/Flutter/Brand.local.xcconfig
+          BRAND_BUNDLE_ID = ${{ github.event.inputs.bundle_id || 'com.custom.zpill' }}
+          BRAND_DISPLAY_NAME = ${{ github.event.inputs.app_name || 'ZPill' }}
+          EOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -ry ZPill-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpill-unsigned-ipa
+          path: build/ios/ipa/ZPill-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
