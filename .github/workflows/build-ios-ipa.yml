@@ -18,7 +18,9 @@ permissions:
 jobs:
   build-ios-ipa:
     name: Build unsigned iOS IPA
-    runs-on: macos-latest
+    # macos-latest currently points at the capacity-constrained arm64 pool.
+    # Use the Intel macOS 15 image so the job is actually picked up.
+    runs-on: macos-15-intel
     timeout-minutes: 30
 
     steps:
