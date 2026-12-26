@@ -17,10 +17,19 @@ permissions:
 
 jobs:
   build-ios-ipa:
-    name: Build unsigned iOS IPA
+    name: Build unsigned iOS IPA (${{ matrix.runner }})
     # macos-latest currently points at the capacity-constrained arm64 pool.
-    # Use the Intel macOS 15 image so the job is actually picked up.
-    runs-on: macos-15-intel
+    # Try the other standard hosted macOS images in parallel; whichever is
+    # picked up first produces the IPA. Remove the slower/unavailable entries
+    # once a runner image is confirmed.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
 
     steps:
@@ -76,7 +85,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zpill-unsigned-ipa
+          name: zpill-unsigned-ipa-${{ matrix.runner }}
           path: build/ios/ipa/ZPill-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
