@@ -17,19 +17,12 @@ permissions:
 
 jobs:
   build-ios-ipa:
-    name: Build unsigned iOS IPA (${{ matrix.runner }})
-    # macos-latest currently points at the capacity-constrained arm64 pool.
-    # Try the other standard hosted macOS images in parallel; whichever is
-    # picked up first produces the IPA. Remove the slower/unavailable entries
-    # once a runner image is confirmed.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner:
-          - macos-15-intel
-          - macos-26-intel
-          - macos-15
-    runs-on: ${{ matrix.runner }}
+    name: Build unsigned iOS IPA
+    # GitHub's macos-latest (arm64) pool did not acquire a runner and cancelled
+    # jobs before step 1. macos-26-intel is the runner that built this project
+    # successfully (run #5); avoid switching back to macos-latest until GitHub's
+    # hosted macOS capacity issue is resolved.
+    runs-on: macos-26-intel
     timeout-minutes: 30
 
     steps:
@@ -85,7 +78,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zpill-unsigned-ipa-${{ matrix.runner }}
+          name: zpill-unsigned-ipa
           path: build/ios/ipa/ZPill-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
